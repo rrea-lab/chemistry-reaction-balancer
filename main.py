@@ -6,15 +6,52 @@ import random
 MAX_SPECIES = 5          # most molecules per equation the practice page supports
 TIMED_BONUS_SECONDS = 30  # answer this fast in timed mode for a bonus
 
-EXAMPLE_REACTIONS = [
+STARTER_REACTIONS = [
+    ("H2 + O2 -> H2O", "Easy"),
+    ("H2 + Cl2 -> HCl", "Easy"),
     ("Na + Cl2 -> NaCl", "Easy"),
     ("Mg + O2 -> MgO", "Easy"),
+    ("H2O2 -> H2O + O2", "Easy"),
+    ("KClO3 -> KCl + O2", "Easy"),
+    ("N2 + H2 -> NH3", "Medium"),
     ("Fe + O2 -> Fe2O3", "Medium"),
     ("CH4 + O2 -> CO2 + H2O", "Medium"),
+    ("Al + O2 -> Al2O3", "Medium"),
+    ("Zn + HCl -> ZnCl2 + H2", "Medium"),
     ("Al + HCl -> AlCl3 + H2", "Medium"),
+    ("NaOH + H2SO4 -> Na2SO4 + H2O", "Medium"),
+    ("AgNO3 + CaCl2 -> AgCl + Ca(NO3)2", "Medium"),
+    ("C3H8 + O2 -> CO2 + H2O", "Hard"),
     ("C2H6 + O2 -> CO2 + H2O", "Hard"),
+    ("C6H12O6 + O2 -> CO2 + H2O", "Hard"),
+    ("Fe2O3 + CO -> Fe + CO2", "Hard"),
+    ("Fe + H2O -> Fe3O4 + H2", "Hard"),
     ("Ca(OH)2 + H3PO4 -> Ca3(PO4)2 + H2O", "Hard"),
-    ("KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2", "Hard"),
+    ("Al2(SO4)3 + Ca(OH)2 -> Al(OH)3 + CaSO4", "Hard"),
+    ("Cu + HNO3 -> Cu(NO3)2 + NO + H2O", "Hard"),
+]
+
+# Extra reactions students can pull in with the "Add a Random Example" button.
+EXAMPLE_REACTIONS = [
+    ("Li + N2 -> Li3N", "Easy"),
+    ("K + H2O -> KOH + H2", "Easy"),
+    ("CaCO3 -> CaO + CO2", "Easy"),
+    ("Ca + O2 -> CaO", "Easy"),
+    ("Na + H2O -> NaOH + H2", "Easy"),
+    ("HCl + NaOH -> NaCl + H2O", "Easy"),
+    ("Ca + HCl -> CaCl2 + H2", "Medium"),
+    ("Mg + HCl -> MgCl2 + H2", "Medium"),
+    ("Na2CO3 + HCl -> NaCl + H2O + CO2", "Medium"),
+    ("BaCl2 + Na2SO4 -> BaSO4 + NaCl", "Medium"),
+    ("Pb(NO3)2 + KI -> PbI2 + KNO3", "Medium"),
+    ("NH3 + O2 -> NO + H2O", "Medium"),
+    ("C2H4 + O2 -> CO2 + H2O", "Medium"),
+    ("C2H5OH + O2 -> CO2 + H2O", "Hard"),
+    ("C5H12 + O2 -> CO2 + H2O", "Hard"),
+    ("Al(OH)3 + H2SO4 -> Al2(SO4)3 + H2O", "Hard"),
+    ("Mg(OH)2 + H3PO4 -> Mg3(PO4)2 + H2O", "Hard"),
+    ("ZnS + O2 -> ZnO + SO2", "Hard"),
+    ("Zn + HNO3 -> Zn(NO3)2 + NH4NO3 + H2O", "Hard"),
 ]
 
 
@@ -216,11 +253,9 @@ def make_reaction(formula: str, difficulty: str) -> Reaction:
 
 def create_initial_state() -> State:
     """Returns the initial starting state with sample chemical reactions."""
-    sample_reactions = [
-        make_reaction("H2 + O2 -> H2O", "Easy"),
-        make_reaction("N2 + H2 -> NH3", "Medium"),
-        make_reaction("C3H8 + O2 -> CO2 + H2O", "Hard"),
-    ]
+    sample_reactions = []
+    for formula, difficulty in STARTER_REACTIONS:
+        sample_reactions.append(make_reaction(formula, difficulty))
     return State(
         reactions=sample_reactions,
         student_name="Chemistry Student",
@@ -844,7 +879,7 @@ def reset_app(state: State) -> Page:
 def test_create_initial_state() -> None:
     """Unit test to verify initial state values and list setup."""
     st = create_initial_state()
-    assert_equal(len(st.reactions), 3)
+    assert_equal(len(st.reactions), len(STARTER_REACTIONS))
     assert_equal(st.current_score, 0)
 
 
@@ -870,10 +905,11 @@ def test_is_balanced() -> None:
 def test_save_reaction() -> None:
     """Unit test to verify adding a reaction mutates the state list."""
     st = create_initial_state()
-    save_reaction(st, "Na + Cl2 -> NaCl", "Easy")
-    assert_equal(len(st.reactions), 4)
-    assert_equal(st.reactions[3].difficulty, "Easy")
-    assert_equal(st.reactions[3].solution, [2, 1, 2])
+    save_reaction(st, "Li + O2 -> Li2O", "Easy")
+    last = len(st.reactions) - 1
+    assert_equal(len(st.reactions), len(STARTER_REACTIONS) + 1)
+    assert_equal(st.reactions[last].formula, "Li + O2 -> Li2O")
+    assert_equal(st.reactions[last].solution, [4, 1, 2])
 
 
 def test_check_answer() -> None:
@@ -885,6 +921,15 @@ def test_check_answer() -> None:
     assert_equal(st.streak, 1)
     check_answer(st, "1", "1", "1", "1", "1", False)
     assert_equal(st.streak, 0)
+
+
+def test_all_reactions_solvable() -> None:
+    """Every built-in reaction fits the 5-box page and has a stored answer."""
+    for formula, difficulty in STARTER_REACTIONS + EXAMPLE_REACTIONS:
+        assert_equal(len(species_of(formula)) <= MAX_SPECIES, True)
+        solution = find_solution(formula)
+        assert_equal(len(solution) > 0, True)
+        assert_equal(is_balanced(formula, solution), True)
 
 
 set_website_title("Chemistry Reaction Balancer")
